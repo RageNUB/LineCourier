@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Delivery Robot Dashboard</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background-color: #f7f7f7;
+        margin: 0;
+        padding: 0;
+      }
+
+      header {
+        background-color: #333;
+        color: white;
+        padding: 15px;
+        text-align: center;
+      }
+
+      .status {
+        margin: 20px auto;
+        padding: 15px;
+        font-size: 18px;
+        border-radius: 5px;
+        max-width: 600px;
+        background-color: #fff;
+        box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+        text-align: center;
+      }
+
+      .status.In-Transit {
+        background-color: #4caf50;
+        color: white;
+      }
+
+      .status.IDLE {
+        background-color: #f44336;
+        color: white;
+      }
+
+      .status.RETURNING {
+        background-color: #4caf50;
+        color: white;
+      }
+
+      .command-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 10px;
+        gap: 10px;
+      }
+
+      .command-buttons button {
+        background-color: #008cba;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        padding: 14px;
+        font-size: 16px;
+        cursor: pointer;
+        transition: background-color 0.3s ease;
+        width: 23%; 
+      }
+
+      .command-buttons button:hover {
+        background-color: #005f6b;
+      }
+
+      @media (max-width: 768px) {
+        .command-buttons button {
+          width: 48%;
+          font-size: 14px;
+        }
+      }
+
+      .footer {
+        text-align: center;
+        padding: 12px;
+        background-color: #333;
+        color: white;
+        position: fixed;
+        bottom: 0;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>LineCourier: A Semi-Autonomous Mobile Robot for Indoor Logistics</h1>
+    </header>
+
+    <div id="robotStatus" class="status IDLE">
+      Robot Status: IDLE<br />
+      Destination: None<br />
+      Last Command Time: --
+    </div>
+
+    <div class="command-buttons">
+      <!-- <button onclick="sendCommand('FLRCULRD')">Room 1</button> -->
+      <button onclick="sendCommand('FLCURD')">Room 1</button>
+      <button onclick="sendCommand('FRCULD')">Room 2</button>
+      <button onclick="sendCommand('FFLCURFD')">Room 3</button>
+      <button onclick="sendCommand('FFFCUFFD')">Room 4</button>
+      <!-- <button onclick="sendCommand('UD')">Room 5</button>
+      <button onclick="sendCommand('SD')">Room 6</button>
+      <button onclick="sendCommand('FRFFRL')">Room 7</button>
+      <button onclick="sendCommand('FFLRFL')">Room 8</button> -->
+    </div>
+
+    <div class="footer">
+      LineCourier: A Semi-Autonomous Mobile Robot &copy; Jubaidul Islam Rimon
+    </div>
+
+    <script>
+      function fetchStatus() {
+        fetch("http://192.168.229.214:3000/getStatus")
+          .then((res) => res.json())
+          .then((data) => {
+            const statusBox = document.getElementById("robotStatus");
+            statusBox.className = "status " + data.status;
+            statusBox.innerHTML = `
+            Robot Status: ${data.status.replace("-", " ").toUpperCase()}<br>
+            Destination: ${data.destination || "None"}<br>
+            Last Command Time: ${data.lastCommandTime || "--"}
+          `;
+          })
+          .catch((err) => console.error("Error fetching status:", err));
+      }
+
+      function sendCommand(command) {
+        fetch("http://192.168.229.214:3000/send-command", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ command }),
+        })
+          .then((res) => {
+            if (!res.ok)
+              return res.json().then((data) => {
+                throw new Error(data.message);
+              });
+            return res.json();
+          })
+          .then((data) => {
+            alert(`🚀 Delivery started to ${data.destination}`);
+            fetchStatus();
+          })
+          .catch((err) => {
+            alert("❌ " + err.message);
+          });
+      }
+
+      fetchStatus();
+      setInterval(fetchStatus, 3000);
+    </script>
+  </body>
+</html>
